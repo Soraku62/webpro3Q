@@ -1,0 +1,72 @@
+<%- include('../partials/header') %>
+
+<article class="card">
+  <span class="status <%= question.is_resolved ? 'resolved' : 'open' %>">
+    <%= question.is_resolved ? '解決済み' : '未解決' %>
+  </span>
+  <h1><%= question.title %></h1>
+  <div class="meta">
+    <%= question.username %> ・ 投稿 <%= formatDate(question.created_at) %>
+    <% if (question.updated_at.getTime() !== question.created_at.getTime()) { %>
+      ・ 更新 <%= formatDate(question.updated_at) %>
+    <% } %>
+  </div>
+  <p class="body"><%= question.body %></p>
+
+  <% if (isOwner) { %>
+    <!-- Only the author sees these buttons. The server ALSO checks ownership. -->
+    <div class="actions">
+      <form action="/questions/<%= question.id %>/status" method="post" class="inline">
+        <button class="btn">
+          <%= question.is_resolved ? '未解決に戻す' : '解決済みにする' %>
+        </button>
+      </form>
+      <a href="/questions/<%= question.id %>/edit" class="btn">編集</a>
+      <form action="/questions/<%= question.id %>/delete" method="post" class="inline"
+            onsubmit="return confirm('本当に削除しますか？');">
+        <button class="btn btn-danger">削除</button>
+      </form>
+    </div>
+  <% } %>
+</article>
+
+<h2>回答（<%= answers.length %>件）</h2>
+
+<% answers.forEach(function (answer) { %>
+  <% const isBest = answer.id === question.best_answer_id; %>
+  <div class="card answer <%= isBest ? 'best' : '' %>" id="answer-<%= answer.id %>">
+    <% if (isBest) { %><div class="best-label">★ ベストアンサー</div><% } %>
+    <p class="body"><%= answer.body %></p>
+    <div class="meta"><%= answer.username %> ・ <%= formatDate(answer.created_at) %></div>
+
+    <div class="actions">
+      <% if (currentUser) { %>
+        <form action="/answers/<%= answer.id %>/like" method="post" class="inline">
+          <button class="btn <%= answer.liked ? 'liked' : '' %>">♥ いいね <%= answer.like_count %></button>
+        </form>
+      <% } else { %>
+        <span class="muted">♥ <%= answer.like_count %></span>
+      <% } %>
+
+      <% if (isOwner) { %>
+        <form action="/questions/<%= question.id %>/best" method="post" class="inline">
+          <input type="hidden" name="answer_id" value="<%= answer.id %>">
+          <button class="btn"><%= isBest ? 'ベストアンサーを取り消す' : 'ベストアンサーに選ぶ' %></button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+<% }) %>
+
+<% if (currentUser) { %>
+  <form action="/questions/<%= question.id %>/answers" method="post" class="card form">
+    <label>回答する
+      <textarea name="body" rows="5" required></textarea>
+    </label>
+    <button class="btn btn-primary">回答を投稿</button>
+  </form>
+<% } else { %>
+  <p class="muted"><a href="/login">ログイン</a>すると回答できます。</p>
+<% } %>
+
+<%- include('../partials/footer') %>

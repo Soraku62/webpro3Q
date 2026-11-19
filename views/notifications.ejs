@@ -1,0 +1,26 @@
+<%- include('partials/header') %>
+
+<h1>通知</h1>
+
+<% if (notifications.length === 0) { %>
+  <p class="muted">通知はまだありません。</p>
+<% } else { %>
+  <form action="/notifications/read-all" method="post">
+    <button class="btn">すべて既読にする</button>
+  </form>
+<% } %>
+
+<ul class="question-list">
+  <% notifications.forEach(function (n) { %>
+    <li class="card notification <%= n.is_read ? 'read' : 'unread' %>">
+      <span class="status <%= n.is_read ? 'resolved' : 'open' %>"><%= n.is_read ? '既読' : '未読' %></span>
+      <a href="/questions/<%= n.question_id %>"><%= n.message %></a>
+      <div class="meta"><%= formatDate(n.created_at) %></div>
+      <form action="/notifications/<%= n.id %>/toggle" method="post" class="inline">
+        <button class="btn"><%= n.is_read ? '未読に戻す' : '既読にする' %></button>
+      </form>
+    </li>
+  <% }) %>
+</ul>
+
+<%- include('partials/footer') %>

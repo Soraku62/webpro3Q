@@ -1,0 +1,17 @@
+<%- include('partials/header') %>
+
+<h1>新規登録</h1>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+
+<form action="/register" method="post" class="card form narrow">
+  <label>ユーザー名（3〜30文字）
+    <input type="text" name="username" value="<%= username %>" minlength="3" maxlength="30" required>
+  </label>
+  <label>パスワード（8文字以上）
+    <input type="password" name="password" minlength="8" required>
+  </label>
+  <button class="btn btn-primary">登録する</button>
+  <p class="muted">登録済みの方は <a href="/login">ログイン</a></p>
+</form>
+
+<%- include('partials/footer') %>

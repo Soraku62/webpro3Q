@@ -1,0 +1,41 @@
+<%- include('partials/header') %>
+
+<h1>質問一覧</h1>
+
+<!-- Search form: method="get" puts the values in the URL (?q=...&status=...) -->
+<form action="/" method="get" class="search card">
+  <input type="text" name="q" value="<%= q %>" placeholder="キーワードで検索（タイトル・本文）">
+  <select name="status">
+    <option value="all" <%= status === 'all' ? 'selected' : '' %>>すべての状態</option>
+    <option value="open" <%= status === 'open' ? 'selected' : '' %>>未解決のみ</option>
+    <option value="resolved" <%= status === 'resolved' ? 'selected' : '' %>>解決済みのみ</option>
+  </select>
+  <select name="sort">
+    <option value="new" <%= sort === 'new' ? 'selected' : '' %>>新しい順</option>
+    <option value="answers" <%= sort === 'answers' ? 'selected' : '' %>>回答が多い順</option>
+  </select>
+  <% if (currentUser) { %>
+    <label class="check"><input type="checkbox" name="mine" value="1" <%= mine ? 'checked' : '' %>> 自分の質問</label>
+  <% } %>
+  <button class="btn btn-primary">検索</button>
+</form>
+
+<% if (questions.length === 0) { %>
+  <p class="muted">質問が見つかりませんでした。</p>
+<% } %>
+
+<ul class="question-list">
+  <% questions.forEach(function (question) { %>
+    <li class="card">
+      <span class="status <%= question.is_resolved ? 'resolved' : 'open' %>">
+        <%= question.is_resolved ? '解決済み' : '未解決' %>
+      </span>
+      <a href="/questions/<%= question.id %>" class="question-title"><%= question.title %></a>
+      <div class="meta">
+        <%= question.username %> ・ <%= formatDate(question.created_at) %> ・ 回答 <%= question.answer_count %> 件
+      </div>
+    </li>
+  <% }) %>
+</ul>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,17 @@
+<%- include('../partials/header') %>
+
+<h1>質問を編集</h1>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+
+<form action="/questions/<%= question.id %>/edit" method="post" class="card form">
+  <label>タイトル
+    <input type="text" name="title" value="<%= question.title %>" maxlength="100" required>
+  </label>
+  <label>本文
+    <textarea name="body" rows="8" required><%= question.body %></textarea>
+  </label>
+  <button class="btn btn-primary">更新する</button>
+  <a href="/questions/<%= question.id %>">キャンセル</a>
+</form>
+
+<%- include('../partials/footer') %>
