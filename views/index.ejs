@@ -1,27 +1,28 @@
-<%- include('partials/header') %>
+<!--views/index.ejs  READ: question list + search-->
+<%- include("partials/header") %>
 
 <h1>質問一覧</h1>
 
-<!-- Search form: method="get" puts the values in the URL (?q=...&status=...) -->
+<!-- method="get" : the values go into the URL (?keyword=...) and are read with req.query -->
 <form action="/" method="get" class="search card">
-  <input type="text" name="q" value="<%= q %>" placeholder="キーワードで検索（タイトル・本文）">
+  <input type="text" name="keyword" value="<%= keyword %>" placeholder="キーワードで検索（タイトル・本文）">
   <select name="category">
     <option value="">すべてのカテゴリ</option>
-    <% categories.forEach(function (c) { %>
-      <option value="<%= c %>" <%= category === c ? 'selected' : '' %>><%= c %></option>
-    <% }) %>
+    <% for (let i = 0; i < categories.length; i++) { %>
+      <option value="<%= categories[i] %>" <%= category === categories[i] ? "selected" : "" %>><%= categories[i] %></option>
+    <% } %>
   </select>
   <select name="status">
-    <option value="all" <%= status === 'all' ? 'selected' : '' %>>すべての状態</option>
-    <option value="open" <%= status === 'open' ? 'selected' : '' %>>未解決のみ</option>
-    <option value="resolved" <%= status === 'resolved' ? 'selected' : '' %>>解決済みのみ</option>
+    <option value="all" <%= status === "all" ? "selected" : "" %>>すべての状態</option>
+    <option value="open" <%= status === "open" ? "selected" : "" %>>未解決のみ</option>
+    <option value="resolved" <%= status === "resolved" ? "selected" : "" %>>解決済みのみ</option>
   </select>
   <select name="sort">
-    <option value="new" <%= sort === 'new' ? 'selected' : '' %>>新しい順</option>
-    <option value="answers" <%= sort === 'answers' ? 'selected' : '' %>>回答が多い順</option>
+    <option value="new" <%= sort === "new" ? "selected" : "" %>>新しい順</option>
+    <option value="answers" <%= sort === "answers" ? "selected" : "" %>>回答が多い順</option>
   </select>
   <% if (currentUser) { %>
-    <label class="check"><input type="checkbox" name="mine" value="1" <%= mine ? 'checked' : '' %>> 自分の質問</label>
+    <label class="check"><input type="checkbox" name="mine" value="1" <%= mine ? "checked" : "" %>> 自分の質問</label>
   <% } %>
   <button class="btn btn-primary">検索</button>
 </form>
@@ -29,9 +30,7 @@
 <% if (questions.length === 0) { %>
   <div class="card empty">
     <% if (isFiltered) { %>
-      <p>
-        <%= q ? '「' + q + '」に一致する' : '条件に一致する' %>質問は見つかりませんでした（0件）。
-      </p>
+      <p><%= keyword ? "「" + keyword + "」に一致する" : "条件に一致する" %>質問は見つかりませんでした（0件）。</p>
       <p class="muted">キーワードを変えるか、絞り込み条件を外して再検索してください。</p>
       <a href="/" class="btn">条件をクリア</a>
     <% } else { %>
@@ -43,18 +42,18 @@
 <% } %>
 
 <ul class="question-list">
-  <% questions.forEach(function (question) { %>
+  <% for (let i = 0; i < questions.length; i++) { %>
     <li class="card">
-      <span class="status <%= question.is_resolved ? 'resolved' : 'open' %>">
-        <%= question.is_resolved ? '解決済み' : '未解決' %>
+      <span class="status <%= questions[i].is_resolved ? "resolved" : "open" %>">
+        <%= questions[i].is_resolved ? "解決済み" : "未解決" %>
       </span>
-      <span class="category"><%= question.category %></span>
-      <a href="/questions/<%= question.id %>" class="question-title"><%= question.title %></a>
+      <span class="category"><%= questions[i].category %></span>
+      <a href="/question?id=<%= questions[i].id %>" class="question-title"><%= questions[i].title %></a>
       <div class="meta">
-        <%= question.username %> ・ <%= formatDate(question.created_at) %> ・ 回答 <%= question.answer_count %> 件
+        <%= questions[i].username %> ・ <%= formatDate(questions[i].created_at) %> ・ 回答 <%= questions[i].answer_count %> 件
       </div>
     </li>
-  <% }) %>
+  <% } %>
 </ul>
 
-<%- include('partials/footer') %>
+<%- include("partials/footer") %>

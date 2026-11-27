@@ -4,18 +4,21 @@
   "description": "Q&A site for students (Express + PostgreSQL + EJS)",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js",
-    "dev": "node --watch app.js"
+    "start": "node ./bin/www",
+    "dev": "node --watch ./bin/www"
   },
   "author": "",
   "license": "ISC",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "connect-pg-simple": "^10.0.0",
+    "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",
     "ejs": "^7.0.2",
     "express": "^5.3.0",
     "express-session": "^1.19.0",
+    "http-errors": "^2.0.1",
+    "morgan": "^1.12.1",
     "pg": "^8.23.1"
   },
   "engines": {

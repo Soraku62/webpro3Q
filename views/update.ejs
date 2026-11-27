@@ -1,0 +1,29 @@
+<!--views/update.ejs  UPDATE: edit form-->
+<%- include("partials/header") %>
+
+<h1>質問を編集</h1>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+
+<!-- Sent to POST /update (routes/update.js) -->
+<form action="/update" method="POST" class="card form">
+  <!-- hidden: not shown on screen, but sent as req.body.id = WHICH question to update -->
+  <input type="hidden" name="id" value="<%= question.id %>">
+  <label>タイトル
+    <input type="text" name="title" value="<%= question.title %>" maxlength="100" required>
+  </label>
+  <label>カテゴリ
+    <select name="category" required>
+      <option value="">選択してください</option>
+      <% for (let i = 0; i < categories.length; i++) { %>
+        <option value="<%= categories[i] %>" <%= question.category === categories[i] ? "selected" : "" %>><%= categories[i] %></option>
+      <% } %>
+    </select>
+  </label>
+  <label>本文
+    <textarea name="body" rows="8" required><%= question.body %></textarea>
+  </label>
+  <button type="submit" class="btn btn-primary">更新する</button>
+  <a href="/question?id=<%= question.id %>">キャンセル</a>
+</form>
+
+<%- include("partials/footer") %>

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>学生Q&amp;A</title>
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/stylesheets/style.css">
 </head>
 <body>
   <header class="site-header">
@@ -12,7 +12,7 @@
       <a href="/" class="logo">学生Q&amp;A</a>
       <nav>
         <% if (currentUser) { %>
-          <a href="/questions/new" class="btn btn-primary">質問する</a>
+          <a href="/create" class="btn btn-primary">質問する</a>
           <a href="/notifications">
             通知<% if (unreadCount > 0) { %><span class="badge"><%= unreadCount %></span><% } %>
           </a>

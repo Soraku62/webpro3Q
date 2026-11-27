@@ -1,0 +1,26 @@
+<!--views/create.ejs  CREATE: new question form-->
+<%- include("partials/header") %>
+
+<h1>質問する</h1>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+
+<!-- Sent to POST /create (routes/create.js). Each name="..." becomes req.body.... -->
+<form action="/create" method="POST" class="card form">
+  <label>タイトル
+    <input type="text" name="title" value="<%= title %>" maxlength="100" required>
+  </label>
+  <label>カテゴリ
+    <select name="category" required>
+      <option value="">選択してください</option>
+      <% for (let i = 0; i < categories.length; i++) { %>
+        <option value="<%= categories[i] %>" <%= category === categories[i] ? "selected" : "" %>><%= categories[i] %></option>
+      <% } %>
+    </select>
+  </label>
+  <label>本文
+    <textarea name="body" rows="8" required><%= body %></textarea>
+  </label>
+  <button type="submit" class="btn btn-primary">投稿する</button>
+</form>
+
+<%- include("partials/footer") %>
