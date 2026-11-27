@@ -88,3 +88,10 @@ form.inline { display: inline; }
 .check { white-space: nowrap; }
 .check input { width: auto; }
 .error { color: var(--danger); font-weight: bold; }
+
+/* Category label and empty-result box */
+.category {
+  display: inline-block; font-size: 0.75rem; color: var(--primary);
+  border: 1px solid var(--primary); padding: 1px 8px; border-radius: 4px; vertical-align: middle;
+}
+.empty { text-align: center; }

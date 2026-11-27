@@ -8,12 +8,13 @@ Node.js + Express + PostgreSQL（pg）+ EJS で作っています。
 | 機能 | URL（メソッド） | 担当ファイル |
 |---|---|---|
 | 新規登録 / ログイン / ログアウト | `/register` `/login`（GET/POST）, `/logout`（POST） | `routes/auth.js` |
-| 質問一覧・検索・絞り込み・並び替え | `/`（GET） | `routes/questions.js` |
+| 質問一覧・検索（キーワード／カテゴリ／解決状態）・並び替え | `/`（GET） | `routes/questions.js` |
 | 質問投稿 | `/questions/new`（GET）, `/questions`（POST） | 同上 |
 | 質問詳細 | `/questions/:id`（GET） | 同上 |
 | 質問編集・削除（本人のみ） | `/questions/:id/edit`（GET/POST）, `/questions/:id/delete`（POST） | 同上 |
 | 解決状態の切り替え（本人のみ） | `/questions/:id/status`（POST） | 同上 |
 | 回答投稿（＋通知作成） | `/questions/:id/answers`（POST） | 同上 |
+| 回答削除（回答者本人のみ） | `/answers/:id/delete`（POST） | 同上 |
 | ベストアンサー選択（本人のみ） | `/questions/:id/best`（POST） | 同上 |
 | いいね（回答に対して） | `/answers/:id/like`（POST） | 同上 |
 | 通知一覧・既読/未読切り替え | `/notifications`（GET）, `/notifications/:id/toggle` `/notifications/read-all`（POST） | `routes/notifications.js` |
@@ -23,7 +24,7 @@ HTML のフォームは GET と POST しか送れないため、編集・削除�
 
 ## コードの読む順番
 
-1. `schema.sql` … どんなデータを保存するか（テーブル設計）
+1. `schema.sql` / `categories.js` … どんなデータを保存するか（テーブル設計）
 2. `db.js` … PostgreSQL への接続
 3. `app.js` … Express の設定と起動の流れ
 4. `middleware.js` … ログイン必須チェック

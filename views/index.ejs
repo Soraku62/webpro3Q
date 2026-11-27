@@ -5,6 +5,12 @@
 <!-- Search form: method="get" puts the values in the URL (?q=...&status=...) -->
 <form action="/" method="get" class="search card">
   <input type="text" name="q" value="<%= q %>" placeholder="キーワードで検索（タイトル・本文）">
+  <select name="category">
+    <option value="">すべてのカテゴリ</option>
+    <% categories.forEach(function (c) { %>
+      <option value="<%= c %>" <%= category === c ? 'selected' : '' %>><%= c %></option>
+    <% }) %>
+  </select>
   <select name="status">
     <option value="all" <%= status === 'all' ? 'selected' : '' %>>すべての状態</option>
     <option value="open" <%= status === 'open' ? 'selected' : '' %>>未解決のみ</option>
@@ -21,7 +27,19 @@
 </form>
 
 <% if (questions.length === 0) { %>
-  <p class="muted">質問が見つかりませんでした。</p>
+  <div class="card empty">
+    <% if (isFiltered) { %>
+      <p>
+        <%= q ? '「' + q + '」に一致する' : '条件に一致する' %>質問は見つかりませんでした（0件）。
+      </p>
+      <p class="muted">キーワードを変えるか、絞り込み条件を外して再検索してください。</p>
+      <a href="/" class="btn">条件をクリア</a>
+    <% } else { %>
+      <p>まだ質問がありません。最初の質問を投稿してみましょう。</p>
+    <% } %>
+  </div>
+<% } else if (isFiltered) { %>
+  <p class="muted"><%= questions.length %> 件見つかりました</p>
 <% } %>
 
 <ul class="question-list">
@@ -30,6 +48,7 @@
       <span class="status <%= question.is_resolved ? 'resolved' : 'open' %>">
         <%= question.is_resolved ? '解決済み' : '未解決' %>
       </span>
+      <span class="category"><%= question.category %></span>
       <a href="/questions/<%= question.id %>" class="question-title"><%= question.title %></a>
       <div class="meta">
         <%= question.username %> ・ <%= formatDate(question.created_at) %> ・ 回答 <%= question.answer_count %> 件

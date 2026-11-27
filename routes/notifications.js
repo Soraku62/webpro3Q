@@ -25,10 +25,13 @@ router.post('/notifications/read-all', requireLogin, async (req, res) => {
 // POST /notifications/:id/toggle : read <-> unread
 // "AND user_id = $2" makes sure you can only change YOUR notifications.
 router.post('/notifications/:id/toggle', requireLogin, async (req, res) => {
-  await pool.query(
+  const result = await pool.query(
     'UPDATE notifications SET is_read = NOT is_read WHERE id = $1 AND user_id = $2',
     [toId(req.params.id), req.session.user.id]
   );
+  if (result.rowCount === 0) {
+    return res.status(404).render('error', { message: '指定された通知は存在しません' });
+  }
   res.redirect('/notifications');
 });
 

@@ -2,6 +2,7 @@
 const express = require('express');
 const { pool } = require('../db');
 const { requireLogin, toId } = require('../middleware');
+const CATEGORIES = require('../categories');
 
 const router = express.Router();
 
@@ -17,7 +18,7 @@ async function findOwnQuestion(req, res) {
   const id = toId(req.params.id);
   const question = id && (await findQuestion(id));
   if (!question) {
-    res.status(404).render('error', { message: '質問が見つかりません' });
+    res.status(404).render('error', { message: '指定された質問は存在しません' });
     return null;
   }
   if (question.user_id !== req.session.user.id) {
@@ -27,17 +28,20 @@ async function findOwnQuestion(req, res) {
   return question;
 }
 
-// Check title and body. Returns an error message, or null if OK.
-function validateQuestion(title, body) {
+// Server-side check of the form values. Returns an error message, or null if OK.
+// (The browser's "required" attribute can be bypassed, so the server must check too.)
+function validateQuestion(title, body, category) {
   if (!title || title.length > 100) return 'タイトルは1〜100文字で入力してください';
   if (!body) return '本文を入力してください';
+  if (!CATEGORIES.includes(category)) return 'カテゴリを選択してください';
   return null;
 }
 
 // ============ READ: question list + search / filter / sort ============
-// GET /?q=keyword&status=open|resolved&sort=new|answers&mine=1
+// GET /?q=keyword&category=...&status=open|resolved&sort=new|answers&mine=1
 router.get('/', async (req, res) => {
   const q = (req.query.q || '').trim();
+  const category = req.query.category || '';
   const status = req.query.status || 'all';
   const sort = req.query.sort || 'new';
   const mine = req.query.mine === '1' && req.session.user;
@@ -51,6 +55,10 @@ router.get('/', async (req, res) => {
     params.push(`%${q}%`);
     conditions.push(`(q.title ILIKE $${params.length} OR q.body ILIKE $${params.length})`);
   }
+  if (category) {
+    params.push(category);
+    conditions.push(`q.category = $${params.length}`);
+  }
   if (status === 'open') conditions.push('q.is_resolved = FALSE');
   if (status === 'resolved') conditions.push('q.is_resolved = TRUE');
   if (mine) {
@@ -63,7 +71,7 @@ router.get('/', async (req, res) => {
     sort === 'answers' ? 'answer_count DESC, q.created_at DESC' : 'q.created_at DESC';
 
   const result = await pool.query(
-    `SELECT q.id, q.title, q.is_resolved, q.created_at, u.username,
+    `SELECT q.id, q.title, q.category, q.is_resolved, q.created_at, u.username,
             (SELECT COUNT(*) FROM answers a WHERE a.question_id = q.id)::int AS answer_count
        FROM questions q
        JOIN users u ON u.id = q.user_id
@@ -72,43 +80,76 @@ router.get('/', async (req, res) => {
     params
   );
 
-  res.render('index', { questions: result.rows, q, status, sort, mine });
+  res.render('index', {
+    questions: result.rows,
+    categories: CATEGORIES,
+    q,
+    category,
+    status,
+    sort,
+    mine,
+    isFiltered: conditions.length > 0, // true when any search condition was used
+  });
 });
 
 // ============ CREATE: new question ============
-// GET /questions/new : show the form
+// GET /questions/new : show the empty form
 router.get('/questions/new', requireLogin, (req, res) => {
-  res.render('questions/new', { error: null, title: '', body: '' });
+  res.render('questions/new', {
+    error: null,
+    title: '',
+    body: '',
+    category: '',
+    categories: CATEGORIES,
+  });
 });
 
-// POST /questions : save the question (is_resolved defaults to FALSE = unresolved)
+// POST /questions : save the question
 router.post('/questions', requireLogin, async (req, res) => {
+  // (1) Receive the form values. name="title" in the form -> req.body.title
   const title = (req.body.title || '').trim();
   const body = (req.body.body || '').trim();
-  const error = validateQuestion(title, body);
-  if (error) return res.render('questions/new', { error, title, body });
+  const category = req.body.category || '';
 
+  // (2) Check them on the server. If invalid, show the form again with the error.
+  const error = validateQuestion(title, body, category);
+  if (error) {
+    return res.status(400).render('questions/new', {
+      error,
+      title,
+      body,
+      category,
+      categories: CATEGORIES,
+    });
+  }
+
+  // (3) INSERT into the DB. The author is the logged-in user (req.session.user.id).
+  //     is_resolved is not given, so the DB default FALSE (= unresolved) is used.
   const result = await pool.query(
-    'INSERT INTO questions (user_id, title, body) VALUES ($1, $2, $3) RETURNING id',
-    [req.session.user.id, title, body]
+    'INSERT INTO questions (user_id, title, body, category) VALUES ($1, $2, $3, $4) RETURNING id',
+    [req.session.user.id, title, body, category]
   );
+
+  // (4) Go to the new question's page. RETURNING id gave us the new id.
   res.redirect(`/questions/${result.rows[0].id}`);
 });
 
 // ============ READ: question detail ============
-router.get('/questions/:id', async (req, res) => {
-  const id = toId(req.params.id);
+// Shared by GET /questions/:id and by the answer form (to show an error message).
+async function renderQuestionPage(req, res, id, answerError = null) {
   const qResult = await pool.query(
     `SELECT q.*, u.username FROM questions q JOIN users u ON u.id = q.user_id WHERE q.id = $1`,
     [id]
   );
   const question = qResult.rows[0];
-  if (!question) return res.status(404).render('error', { message: '質問が見つかりません' });
+  if (!question) {
+    return res.status(404).render('error', { message: '指定された質問は存在しません' });
+  }
 
   // Answers with their like count and whether *I* liked each one.
   const myId = req.session.user ? req.session.user.id : null;
   const aResult = await pool.query(
-    `SELECT a.id, a.body, a.created_at, u.username,
+    `SELECT a.id, a.user_id, a.body, a.created_at, u.username,
             (SELECT COUNT(*) FROM likes l WHERE l.answer_id = a.id)::int AS like_count,
             EXISTS (SELECT 1 FROM likes l WHERE l.answer_id = a.id AND l.user_id = $2) AS liked
        FROM answers a
@@ -119,37 +160,69 @@ router.get('/questions/:id', async (req, res) => {
   );
 
   const isOwner = myId === question.user_id;
-  res.render('questions/show', { question, answers: aResult.rows, isOwner });
+  res.status(answerError ? 400 : 200).render('questions/show', {
+    question,
+    answers: aResult.rows,
+    isOwner,
+    answerError,
+  });
+}
+
+router.get('/questions/:id', async (req, res) => {
+  await renderQuestionPage(req, res, toId(req.params.id));
 });
 
 // ============ UPDATE: edit question (owner only) ============
+// GET /questions/:id/edit : show the form filled with the current values
 router.get('/questions/:id/edit', requireLogin, async (req, res) => {
   const question = await findOwnQuestion(req, res);
   if (!question) return;
-  res.render('questions/edit', { error: null, question });
+  res.render('questions/edit', { error: null, question, categories: CATEGORIES });
 });
 
+// POST /questions/:id/edit : save the changes
 router.post('/questions/:id/edit', requireLogin, async (req, res) => {
+  // (1) Identify WHICH question: the :id in the URL. findOwnQuestion also checks
+  //     that it exists (404) and that I am its author (403).
   const question = await findOwnQuestion(req, res);
   if (!question) return;
 
+  // (2) Receive and check the new values.
   const title = (req.body.title || '').trim();
   const body = (req.body.body || '').trim();
-  const error = validateQuestion(title, body);
-  if (error) return res.render('questions/edit', { error, question: { ...question, title, body } });
+  const category = req.body.category || '';
+  const error = validateQuestion(title, body, category);
+  if (error) {
+    return res.status(400).render('questions/edit', {
+      error,
+      question: { ...question, title, body, category },
+      categories: CATEGORIES,
+    });
+  }
 
+  // (3) UPDATE only the row whose id matches (WHERE id = $4).
   await pool.query(
-    'UPDATE questions SET title = $1, body = $2, updated_at = NOW() WHERE id = $3',
-    [title, body, question.id]
+    'UPDATE questions SET title = $1, body = $2, category = $3, updated_at = NOW() WHERE id = $4',
+    [title, body, category, question.id]
   );
+
+  // (4) Back to the detail page, which now shows the new values.
   res.redirect(`/questions/${question.id}`);
 });
 
 // ============ DELETE: delete question (owner only) ============
 router.post('/questions/:id/delete', requireLogin, async (req, res) => {
+  // (1) Identify the question from the URL and check that I am the author.
   const question = await findOwnQuestion(req, res);
   if (!question) return;
+
+  // (2) DELETE the question row.
+  //     Its answers are deleted automatically by the DB, because answers.question_id
+  //     is declared with "ON DELETE CASCADE" in schema.sql.
+  //     (Likes on those answers and notifications about the question are removed the same way.)
   await pool.query('DELETE FROM questions WHERE id = $1', [question.id]);
+
+  // (3) Back to the list.
   res.redirect('/');
 });
 
@@ -167,10 +240,14 @@ router.post('/questions/:id/status', requireLogin, async (req, res) => {
 router.post('/questions/:id/answers', requireLogin, async (req, res) => {
   const id = toId(req.params.id);
   const question = id && (await findQuestion(id));
-  if (!question) return res.status(404).render('error', { message: '質問が見つかりません' });
+  if (!question) {
+    return res.status(404).render('error', { message: '指定された質問は存在しません' });
+  }
 
   const body = (req.body.body || '').trim();
-  if (!body) return res.redirect(`/questions/${id}`);
+  if (!body) {
+    return renderQuestionPage(req, res, id, '回答の本文を入力してください');
+  }
 
   const me = req.session.user;
   await pool.query('INSERT INTO answers (question_id, user_id, body) VALUES ($1, $2, $3)', [
@@ -189,6 +266,27 @@ router.post('/questions/:id/answers', requireLogin, async (req, res) => {
   res.redirect(`/questions/${id}`);
 });
 
+// ============ Answer: delete MY answer ============
+router.post('/answers/:id/delete', requireLogin, async (req, res) => {
+  const answerId = toId(req.params.id);
+  const result = await pool.query('SELECT * FROM answers WHERE id = $1', [answerId]);
+  const answer = result.rows[0];
+  if (!answer) {
+    return res.status(404).render('error', { message: '指定された回答は存在しません' });
+  }
+  if (answer.user_id !== req.session.user.id) {
+    return res.status(403).render('error', { message: '自分の回答だけ削除できます' });
+  }
+
+  // If this answer was the best answer, clear it first so nothing points to a deleted answer.
+  await pool.query('UPDATE questions SET best_answer_id = NULL WHERE best_answer_id = $1', [
+    answerId,
+  ]);
+  // Likes on this answer are deleted automatically (likes.answer_id has ON DELETE CASCADE).
+  await pool.query('DELETE FROM answers WHERE id = $1', [answerId]);
+  res.redirect(`/questions/${answer.question_id}`);
+});
+
 // ============ Best answer: choose / un-choose (owner only) ============
 router.post('/questions/:id/best', requireLogin, async (req, res) => {
   const question = await findOwnQuestion(req, res);
@@ -200,7 +298,9 @@ router.post('/questions/:id/best', requireLogin, async (req, res) => {
     answerId,
     question.id,
   ]);
-  if (check.rows.length === 0) return res.redirect(`/questions/${question.id}`);
+  if (check.rows.length === 0) {
+    return res.status(404).render('error', { message: '指定された回答は存在しません' });
+  }
 
   // Clicking the current best answer again removes it.
   const newBest = question.best_answer_id === answerId ? null : answerId;
@@ -215,7 +315,9 @@ router.post('/questions/:id/best', requireLogin, async (req, res) => {
 router.post('/answers/:id/like', requireLogin, async (req, res) => {
   const answerId = toId(req.params.id);
   const answer = await pool.query('SELECT question_id FROM answers WHERE id = $1', [answerId]);
-  if (answer.rows.length === 0) return res.status(404).render('error', { message: '回答が見つかりません' });
+  if (answer.rows.length === 0) {
+    return res.status(404).render('error', { message: '指定された回答は存在しません' });
+  }
 
   const userId = req.session.user.id;
   // Try to remove my like. If nothing was removed, I hadn't liked it yet -> add it.

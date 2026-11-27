@@ -4,6 +4,7 @@
   <span class="status <%= question.is_resolved ? 'resolved' : 'open' %>">
     <%= question.is_resolved ? '解決済み' : '未解決' %>
   </span>
+  <span class="category"><%= question.category %></span>
   <h1><%= question.title %></h1>
   <div class="meta">
     <%= question.username %> ・ 投稿 <%= formatDate(question.created_at) %>
@@ -23,7 +24,7 @@
       </form>
       <a href="/questions/<%= question.id %>/edit" class="btn">編集</a>
       <form action="/questions/<%= question.id %>/delete" method="post" class="inline"
-            onsubmit="return confirm('本当に削除しますか？');">
+            onsubmit="return confirm('この質問を削除しますか？\n付いている回答もすべて削除されます。');">
         <button class="btn btn-danger">削除</button>
       </form>
     </div>
@@ -48,6 +49,13 @@
         <span class="muted">♥ <%= answer.like_count %></span>
       <% } %>
 
+      <% if (currentUser && currentUser.id === answer.user_id) { %>
+        <form action="/answers/<%= answer.id %>/delete" method="post" class="inline"
+              onsubmit="return confirm('この回答を削除しますか？');">
+          <button class="btn btn-danger">回答を削除</button>
+        </form>
+      <% } %>
+
       <% if (isOwner) { %>
         <form action="/questions/<%= question.id %>/best" method="post" class="inline">
           <input type="hidden" name="answer_id" value="<%= answer.id %>">
@@ -59,6 +67,7 @@
 <% }) %>
 
 <% if (currentUser) { %>
+  <% if (answerError) { %><p class="error"><%= answerError %></p><% } %>
   <form action="/questions/<%= question.id %>/answers" method="post" class="card form">
     <label>回答する
       <textarea name="body" rows="5" required></textarea>

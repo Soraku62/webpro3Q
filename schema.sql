@@ -16,11 +16,16 @@ CREATE TABLE IF NOT EXISTS questions (
   user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   title          VARCHAR(100) NOT NULL,
   body           TEXT NOT NULL,
+  category       VARCHAR(30) NOT NULL DEFAULT 'その他',
   is_resolved    BOOLEAN NOT NULL DEFAULT FALSE,
   best_answer_id INTEGER,
   created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- For databases created before "category" existed: add the column if it is missing.
+-- (CREATE TABLE IF NOT EXISTS does nothing when the table already exists.)
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS category VARCHAR(30) NOT NULL DEFAULT 'その他';
 
 -- Answers. Deleting a question deletes its answers too (ON DELETE CASCADE).
 CREATE TABLE IF NOT EXISTS answers (

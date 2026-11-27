@@ -7,6 +7,14 @@
   <label>タイトル
     <input type="text" name="title" value="<%= question.title %>" maxlength="100" required>
   </label>
+  <label>カテゴリ
+    <select name="category" required>
+      <option value="">選択してください</option>
+      <% categories.forEach(function (c) { %>
+        <option value="<%= c %>" <%= question.category === c ? 'selected' : '' %>><%= c %></option>
+      <% }) %>
+    </select>
+  </label>
   <label>本文
     <textarea name="body" rows="8" required><%= question.body %></textarea>
   </label>
