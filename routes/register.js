@@ -1,15 +1,15 @@
-// routes/register.js  ---  sign up
+// routes/register.js  ---  新規登録
 var express = require("express");
 var router = express.Router();
 const bcrypt = require("bcryptjs");
 const prisma = require("../db");
 
-// GET /register : show the form
+// GET /register : フォームを表示する
 router.get("/", function (req, res, next) {
   res.render("register", { error: null, username: "" });
 });
 
-// POST /register : create the user
+// POST /register : ユーザーを作る
 router.post("/", async (req, res) => {
   const username = (req.body.username || "").trim();
   const password = req.body.password || "";
@@ -27,14 +27,14 @@ router.post("/", async (req, res) => {
       return res.status(400).render("register", { error: "そのユーザー名は既に使われています", username: username });
     }
 
-    // Hash the password: only the hash is saved, never the password itself.
-    // 10 = how many times to mix (bigger = slower = harder to crack).
+    // パスワードをハッシュ化する。保存するのはハッシュだけで、パスワードそのものは保存しない。
+    // 10 = かき混ぜる回数の強さ（大きいほど遅くなり、総当たりで破られにくくなる）
     const passwordHash = await bcrypt.hash(password, 10);
     const user = await prisma.user.create({
       data: { username: username, password_hash: passwordHash },
     });
 
-    // Log in right away: remember the user in the session.
+    // 登録したらそのままログイン状態にする（セッションに覚えさせる）
     req.session.user = { id: user.id, username: user.username };
     res.redirect("/");
   } catch (err) {

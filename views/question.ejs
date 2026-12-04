@@ -1,4 +1,4 @@
-<!--views/question.ejs  READ: question detail + answers-->
+<!--views/question.ejs  READ：質問の詳細と回答-->
 <%- include("partials/header") %>
 
 <article class="card">
@@ -16,7 +16,7 @@
   <p class="body"><%= question.body %></p>
 
   <% if (isOwner) { %>
-    <!-- Only the author sees these buttons. The server ALSO checks it (routes/update.js, delete.js). -->
+    <!-- これらのボタンは投稿者にだけ表示する。サーバー側（routes/update.js, delete.js）でも本人か確認している -->
     <div class="actions">
       <form action="/update/status" method="POST" class="inline">
         <input type="hidden" name="id" value="<%= question.id %>">
@@ -25,7 +25,7 @@
 
       <a href="/update?id=<%= question.id %>" class="btn">編集</a>
 
-      <!-- confirm() shows a dialog. If "Cancel" is pressed, the form is not sent. -->
+      <!-- confirm() で確認ダイアログを出す。「キャンセル」を押すとフォームは送信されない -->
       <form action="/delete" method="POST" class="inline"
             onsubmit="return confirm('この質問を削除しますか？\n付いている回答もすべて削除されます。');">
         <input type="hidden" name="id" value="<%= question.id %>">

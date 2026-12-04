@@ -1,9 +1,9 @@
-<!--views/index.ejs  READ: question list + search-->
+<!--views/index.ejs  READ：質問一覧と検索-->
 <%- include("partials/header") %>
 
 <h1>質問一覧</h1>
 
-<!-- method="get" : the values go into the URL (?keyword=...) and are read with req.query -->
+<!-- method="get" : 入力した値が URL（?keyword=...）に付き、サーバーでは req.query で受け取る -->
 <form action="/" method="get" class="search card">
   <input type="text" name="keyword" value="<%= keyword %>" placeholder="キーワードで検索（タイトル・本文）">
   <select name="category">

@@ -1,18 +1,18 @@
-# Render "Blueprint": creates the web server and the PostgreSQL database together.
+# Render の「Blueprint」：Webサーバーと PostgreSQL のデータベースをまとめて作る設定
 services:
   - type: web
     name: student-qa
     runtime: node
     plan: free
-    # generate: build the Prisma Client from prisma/schema.prisma
+    # generate：prisma/schema.prisma から Prisma Client を作る
     buildCommand: npm install && npx prisma generate
-    # migrate deploy: create / update the tables, then start the server
+    # migrate deploy：テーブルを作成・更新してから、サーバーを起動する
     startCommand: npx prisma migrate deploy && npm start
     envVars:
       - key: NODE_ENV
         value: production
       - key: SESSION_SECRET
-        generateValue: true          # Render makes a random secret for you
+        generateValue: true          # Render がランダムな秘密キーを自動で作る
       - key: DATABASE_URL
         fromDatabase:
           name: student-qa-db

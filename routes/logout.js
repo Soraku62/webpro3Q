@@ -1,8 +1,8 @@
-// routes/logout.js  ---  log out
+// routes/logout.js  ---  ログアウト
 var express = require("express");
 var router = express.Router();
 
-// POST /logout : throw away the session
+// POST /logout : セッションを破棄する
 router.post("/", function (req, res, next) {
   req.session.destroy(function () {
     res.redirect("/");

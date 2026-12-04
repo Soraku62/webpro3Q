@@ -1,4 +1,4 @@
-/* Simple, clean styling. Colors are defined once here and reused. */
+/* シンプルなデザイン。色はここで1回だけ決めて、下で使い回す */
 :root {
   --bg: #f5f6f8;
   --card: #ffffff;
@@ -23,7 +23,7 @@ a { color: var(--primary); }
 .container { max-width: 820px; margin: 0 auto; padding: 0 16px; }
 main.container { padding-top: 24px; padding-bottom: 48px; }
 
-/* Header */
+/* ヘッダー */
 .site-header { background: var(--card); border-bottom: 1px solid var(--border); }
 .header-inner { display: flex; justify-content: space-between; align-items: center; height: 60px; }
 .logo { font-weight: bold; font-size: 1.2rem; text-decoration: none; color: var(--text); }
@@ -34,7 +34,7 @@ nav a { text-decoration: none; }
   padding: 0 7px; font-size: 0.75rem; margin-left: 4px;
 }
 
-/* Cards and lists */
+/* カードと一覧 */
 .card {
   background: var(--card); border: 1px solid var(--border); border-radius: 10px;
   padding: 16px; margin-bottom: 12px;
@@ -43,9 +43,9 @@ nav a { text-decoration: none; }
 .question-title { font-weight: bold; font-size: 1.05rem; margin-left: 8px; }
 .meta { color: var(--muted); font-size: 0.85rem; }
 .muted { color: var(--muted); }
-.body { white-space: pre-wrap; } /* keep line breaks the user typed */
+.body { white-space: pre-wrap; } /* 入力された改行をそのまま表示する */
 
-/* Status labels */
+/* 解決状態のラベル */
 .status {
   display: inline-block; font-size: 0.75rem; font-weight: bold; color: #fff;
   padding: 2px 8px; border-radius: 4px; vertical-align: middle;
@@ -53,15 +53,15 @@ nav a { text-decoration: none; }
 .status.open { background: var(--open); }
 .status.resolved { background: var(--resolved); }
 
-/* Answers */
+/* 回答 */
 .answer.best { border: 2px solid var(--resolved); }
 .best-label { color: var(--resolved); font-weight: bold; }
 
-/* Notifications */
+/* 通知 */
 .notification.unread { border-left: 4px solid var(--open); }
 .notification.read { opacity: 0.7; }
 
-/* Buttons */
+/* ボタン */
 .btn {
   display: inline-block; padding: 6px 14px; border: 1px solid var(--border); border-radius: 6px;
   background: var(--card); color: var(--text); cursor: pointer; font-size: 0.9rem; text-decoration: none;
@@ -75,7 +75,7 @@ nav a { text-decoration: none; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 form.inline { display: inline; }
 
-/* Forms */
+/* フォーム */
 .form label { display: block; margin-bottom: 12px; font-weight: bold; }
 .form input, .form textarea, .search input, .search select {
   width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px;
@@ -89,7 +89,7 @@ form.inline { display: inline; }
 .check input { width: auto; }
 .error { color: var(--danger); font-weight: bold; }
 
-/* Category label and empty-result box */
+/* カテゴリのラベルと、検索結果0件のときの枠 */
 .category {
   display: inline-block; font-size: 0.75rem; color: var(--primary);
   border: 1px solid var(--primary); padding: 1px 8px; border-radius: 4px; vertical-align: middle;

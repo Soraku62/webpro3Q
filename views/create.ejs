@@ -1,10 +1,10 @@
-<!--views/create.ejs  CREATE: new question form-->
+<!--views/create.ejs  CREATE：質問の投稿フォーム-->
 <%- include("partials/header") %>
 
 <h1>質問する</h1>
 <% if (error) { %><p class="error"><%= error %></p><% } %>
 
-<!-- Sent to POST /create (routes/create.js). Each name="..." becomes req.body.... -->
+<!-- POST /create（routes/create.js）に送られる。name="〇〇" の値が req.body.〇〇 になる -->
 <form action="/create" method="POST" class="card form">
   <label>タイトル
     <input type="text" name="title" value="<%= title %>" maxlength="100" required>

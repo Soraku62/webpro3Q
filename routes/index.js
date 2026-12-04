@@ -1,12 +1,12 @@
-// routes/index.js  ---  READ: question list + search
-// GET /?keyword=...&category=...&status=all|open|resolved&sort=new|answers&mine=1
+// routes/index.js  ---  READ：質問一覧と検索
+// 呼ばれるURLの例: GET /?keyword=...&category=...&status=all|open|resolved&sort=new|answers&mine=1
 var express = require("express");
 var router = express.Router();
 const prisma = require("../db");
 const categories = require("../categories");
 
 router.get("/", async (req, res) => {
-  // Search conditions come from the URL (?keyword=...) -> req.query
+  // 検索条件は URL（?keyword=...）から受け取る → req.query
   const keyword = (req.query.keyword || "").trim();
   const category = req.query.category || "";
   let status = req.query.status || "all";
@@ -16,10 +16,10 @@ router.get("/", async (req, res) => {
   const sort = req.query.sort || "new";
   const mine = req.query.mine === "1" && req.session.user !== undefined;
 
-  // Build the search conditions (where) one by one. Empty object = no conditions = all questions.
+  // 検索条件（where）を1つずつ組み立てる。空のオブジェクトなら条件なし = 全件
   const where = {};
   if (keyword !== "") {
-    // title OR body contains the keyword (mode: "insensitive" = ignore upper/lower case)
+    // タイトル または 本文 にキーワードを含む（mode: "insensitive" = 大文字・小文字を区別しない）
     where.OR = [
       { title: { contains: keyword, mode: "insensitive" } },
       { body: { contains: keyword, mode: "insensitive" } },
@@ -38,7 +38,7 @@ router.get("/", async (req, res) => {
     where.user_id = req.session.user.id;
   }
 
-  // Order: newest first, or most answers first.
+  // 並び順：新しい順、または回答が多い順
   let orderBy = [{ created_at: "desc" }];
   if (sort === "answers") {
     orderBy = [{ answers: { _count: "desc" } }, { created_at: "desc" }];
@@ -49,12 +49,12 @@ router.get("/", async (req, res) => {
       where: where,
       orderBy: orderBy,
       include: {
-        user: true, // the author (questions[i].user.username)
-        _count: { select: { answers: true } }, // number of answers (questions[i]._count.answers)
+        user: true, // 投稿者（questions[i].user.username で使える）
+        _count: { select: { answers: true } }, // 回答の数（questions[i]._count.answers で使える）
       },
     });
 
-    // true when the user searched / filtered with something
+    // 何かの条件で検索・絞り込みしたときは true
     const isFiltered = keyword !== "" || category !== "" || status !== "all" || mine;
 
     res.render("index", {

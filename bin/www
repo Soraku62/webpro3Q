@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Starts the server (same role as bin/www made by express-generator, simplified).
+// サーバーを起動する（express-generator が作る bin/www と同じ役割を、簡単にしたもの）
 var app = require("../app");
 
 var port = process.env.PORT || 3000;

@@ -1,7 +1,7 @@
-// Prisma Client: the object every router uses to talk to the database.
-//   const prisma = require("../db");
-// In the course each router did `new PrismaClient()`. Here it is created once and shared,
-// so the app keeps a single connection pool instead of one per file.
+// Prisma Client：すべてのルーターがDBを操作するときに使うオブジェクト。
+//   使い方: const prisma = require("../db");
+// 講座では各ルーターで `new PrismaClient()` していたが、ここでは1回だけ作って共有している。
+// ファイルごとに作ると、DBへの接続がファイルの数だけできてしまうため。
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 

@@ -1,5 +1,5 @@
-// The list of question categories. Edit this array to add/remove categories.
-// The server only accepts values in this list (see validateQuestion in routes/questions.js).
+// 質問のカテゴリの一覧。カテゴリを増やす・減らすときはこの配列を書き換える。
+// サーバーはこの一覧にある値しか受け付けない（routes/create.js と routes/update.js でチェックしている）。
 module.exports = [
   'プログラミング',
   '数学',

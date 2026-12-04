@@ -1,9 +1,9 @@
-// routes/notifications.js  ---  my notifications (read / unread)
+// routes/notifications.js  ---  自分への通知（既読 / 未読）
 var express = require("express");
 var router = express.Router();
 const prisma = require("../db");
 
-// GET /notifications : list, newest first
+// GET /notifications : 一覧を新しい順に表示する
 router.get("/", async (req, res) => {
   if (!req.session.user) {
     return res.redirect("/login");
@@ -20,7 +20,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-// POST /notifications/toggle : read <-> unread
+// POST /notifications/toggle : 既読 ⇔ 未読
 router.post("/toggle", async (req, res) => {
   if (!req.session.user) {
     return res.redirect("/login");
@@ -30,7 +30,7 @@ router.post("/toggle", async (req, res) => {
     return res.status(404).render("error", { message: "指定された通知は存在しません" });
   }
   try {
-    // "user_id: me" : you can only find (and change) YOUR notifications.
+    // "user_id: 自分" の条件で探すので、自分の通知しか見つからない（＝変更できない）
     const notification = await prisma.notification.findFirst({
       where: { id: id, user_id: req.session.user.id },
     });
@@ -48,7 +48,7 @@ router.post("/toggle", async (req, res) => {
   }
 });
 
-// POST /notifications/read-all : mark everything as read
+// POST /notifications/read-all : すべて既読にする
 router.post("/read-all", async (req, res) => {
   if (!req.session.user) {
     return res.redirect("/login");

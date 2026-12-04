@@ -1,4 +1,4 @@
-// Prisma CLI settings (same as the course, #18). Used by "npx prisma ..." commands.
+// Prisma の設定（講座 #18 と同じ）。"npx prisma ..." のコマンドを実行するときに使われる。
 require("dotenv").config({ quiet: true });
 const { defineConfig, env } = require("prisma/config");
 

@@ -1,22 +1,22 @@
-// routes/delete.js  ---  DELETE: delete a question (and its answers)
+// routes/delete.js  ---  DELETE：質問（とその回答）を削除する
 var express = require("express");
 var router = express.Router();
 const prisma = require("../db");
 
-// POST /delete : the delete button on the question page sends here
+// POST /delete : 質問ページの削除ボタンからここに送られてくる
 router.post("/", async (req, res) => {
   if (!req.session.user) {
     return res.redirect("/login");
   }
 
-  // (1) WHICH question? The form sends it in <input type="hidden" name="id">.
+  // (1) どの質問か？ フォームの <input type="hidden" name="id"> で送られてくる
   const id = Number(req.body.id);
   if (!Number.isInteger(id)) {
     return res.status(404).render("error", { message: "指定された質問は存在しません" });
   }
 
   try {
-    // (2) Check that the question exists and that I am its author.
+    // (2) 質問が存在するか、自分が投稿者かを確認する
     const question = await prisma.question.findUnique({ where: { id: id } });
     if (question === null) {
       return res.status(404).render("error", { message: "指定された質問は存在しません" });
@@ -25,13 +25,13 @@ router.post("/", async (req, res) => {
       return res.status(403).render("error", { message: "自分の質問だけ削除できます" });
     }
 
-    // (3) Delete the question with this id.
-    //     Its answers are deleted automatically by the DB, because in prisma/schema.prisma
-    //     Answer.question has "onDelete: Cascade".
-    //     (Likes on those answers and notifications about this question go the same way.)
+    // (3) この id の質問を削除する。
+    //     回答はDBが自動で削除する。prisma/schema.prisma の Answer の question に
+    //     "onDelete: Cascade"（つながっている質問が消えたら一緒に消える）と書いてあるため。
+    //     （その回答へのいいね、この質問についての通知も同じ仕組みで消える）
     await prisma.question.delete({ where: { id: id } });
 
-    // (4) Back to the list.
+    // (4) 一覧に戻る
     res.redirect("/");
   } catch (err) {
     console.error(err);

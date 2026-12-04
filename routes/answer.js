@@ -1,9 +1,9 @@
-// routes/answer.js  ---  answers: post / delete / like / best answer
+// routes/answer.js  ---  回答：投稿 / 削除 / いいね / ベストアンサー
 var express = require("express");
 var router = express.Router();
 const prisma = require("../db");
 
-// POST /answer : post an answer, and notify the question's author
+// POST /answer : 回答を投稿し、質問者に通知を送る
 router.post("/", async (req, res) => {
   if (!req.session.user) {
     return res.redirect("/login");
@@ -20,12 +20,12 @@ router.post("/", async (req, res) => {
       return res.status(404).render("error", { message: "指定された質問は存在しません" });
     }
 
-    // Empty answer -> don't save. Go back and show an error message.
+    // 回答が空なら保存しない。詳細ページに戻してエラーメッセージを出す
     if (body === "") {
       return res.redirect("/question?id=" + questionId + "&answerError=1");
     }
 
-    // The answerer is the logged-in user.
+    // 回答者はログイン中のユーザー
     await prisma.answer.create({
       data: {
         question_id: questionId,
@@ -34,11 +34,11 @@ router.post("/", async (req, res) => {
       },
     });
 
-    // Notification for the question's author (not when answering your own question).
+    // 質問者への通知を作る（自分の質問に自分で回答したときは作らない）
     if (question.user_id !== req.session.user.id) {
       await prisma.notification.create({
         data: {
-          user_id: question.user_id, // the person who RECEIVES it
+          user_id: question.user_id, // 通知を「受け取る」人
           question_id: questionId,
           message:
             req.session.user.username + " さんがあなたの質問「" + question.title + "」に回答しました",
@@ -53,7 +53,7 @@ router.post("/", async (req, res) => {
   }
 });
 
-// POST /answer/delete : delete MY answer
+// POST /answer/delete : 自分の回答を削除する
 router.post("/delete", async (req, res) => {
   if (!req.session.user) {
     return res.redirect("/login");
@@ -72,12 +72,12 @@ router.post("/delete", async (req, res) => {
       return res.status(403).render("error", { message: "自分の回答だけ削除できます" });
     }
 
-    // If it was the best answer, clear that first. (updateMany = update every row that matches)
+    // ベストアンサーだった場合は、先にその設定を外す（updateMany = 条件に合う行をすべて更新）
     await prisma.question.updateMany({
       where: { best_answer_id: answerId },
       data: { best_answer_id: null },
     });
-    // Likes on this answer are deleted automatically (onDelete: Cascade).
+    // この回答へのいいねは自動で削除される（onDelete: Cascade）
     await prisma.answer.delete({ where: { id: answerId } });
 
     res.redirect("/question?id=" + answer.question_id);
@@ -87,7 +87,7 @@ router.post("/delete", async (req, res) => {
   }
 });
 
-// POST /answer/like : like <-> unlike
+// POST /answer/like : いいね ⇔ いいね取り消し
 router.post("/like", async (req, res) => {
   if (!req.session.user) {
     return res.redirect("/login");
@@ -103,8 +103,8 @@ router.post("/like", async (req, res) => {
       return res.status(404).render("error", { message: "指定された回答は存在しません" });
     }
 
-    // Try to remove my like. If nothing was removed (count 0), I hadn't liked it yet -> add it.
-    // (Like has @@id([user_id, answer_id]), so the same pair can never be saved twice.)
+    // まず自分のいいねを消してみる。消えた数が0なら、まだいいねしていなかった → いいねを追加する
+    // （Like は @@id([user_id, answer_id]) なので、同じ組み合わせは2回保存できない）
     const removed = await prisma.like.deleteMany({
       where: { user_id: req.session.user.id, answer_id: answerId },
     });
@@ -121,7 +121,7 @@ router.post("/like", async (req, res) => {
   }
 });
 
-// POST /answer/best : choose / un-choose the best answer (question's author only)
+// POST /answer/best : ベストアンサーを選ぶ / 取り消す（質問者だけ）
 router.post("/best", async (req, res) => {
   if (!req.session.user) {
     return res.redirect("/login");
@@ -132,7 +132,7 @@ router.post("/best", async (req, res) => {
   }
 
   try {
-    // The answer + the question it belongs to
+    // 回答と、その回答が付いている質問を一緒に取ってくる
     const answer = await prisma.answer.findUnique({
       where: { id: answerId },
       include: { question: true },
@@ -146,7 +146,7 @@ router.post("/best", async (req, res) => {
       return res.status(403).render("error", { message: "ベストアンサーは質問者だけが選べます" });
     }
 
-    // Clicking the current best answer again removes it (null = no best answer).
+    // 今のベストアンサーをもう一度押したら取り消す（null = ベストアンサーなし）
     let newBest = answerId;
     if (question.best_answer_id === answerId) {
       newBest = null;

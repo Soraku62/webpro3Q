@@ -1,12 +1,12 @@
-<!--views/update.ejs  UPDATE: edit form-->
+<!--views/update.ejs  UPDATE：編集フォーム-->
 <%- include("partials/header") %>
 
 <h1>質問を編集</h1>
 <% if (error) { %><p class="error"><%= error %></p><% } %>
 
-<!-- Sent to POST /update (routes/update.js) -->
+<!-- POST /update（routes/update.js）に送られる -->
 <form action="/update" method="POST" class="card form">
-  <!-- hidden: not shown on screen, but sent as req.body.id = WHICH question to update -->
+  <!-- hidden：画面には表示されないが、req.body.id として送られる = どの質問を更新するか -->
   <input type="hidden" name="id" value="<%= question.id %>">
   <label>タイトル
     <input type="text" name="title" value="<%= question.title %>" maxlength="100" required>
