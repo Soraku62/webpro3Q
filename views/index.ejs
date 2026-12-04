@@ -50,7 +50,7 @@
       <span class="category"><%= questions[i].category %></span>
       <a href="/question?id=<%= questions[i].id %>" class="question-title"><%= questions[i].title %></a>
       <div class="meta">
-        <%= questions[i].username %> ・ <%= formatDate(questions[i].created_at) %> ・ 回答 <%= questions[i].answer_count %> 件
+        <%= questions[i].user.username %> ・ <%= formatDate(questions[i].created_at) %> ・ 回答 <%= questions[i]._count.answers %> 件
       </div>
     </li>
   <% } %>

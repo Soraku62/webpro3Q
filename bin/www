@@ -1,18 +1,9 @@
 #!/usr/bin/env node
 // Starts the server (same role as bin/www made by express-generator, simplified).
 var app = require("../app");
-var { initDb } = require("../db");
 
 var port = process.env.PORT || 3000;
 
-// Create the tables first (schema.sql), then start listening.
-initDb()
-  .then(function () {
-    app.listen(port, function () {
-      console.log("Server running: http://localhost:" + port);
-    });
-  })
-  .catch(function (err) {
-    console.error("Failed to initialize database:", err);
-    process.exit(1);
-  });
+app.listen(port, function () {
+  console.log("Server running: http://localhost:" + port);
+});

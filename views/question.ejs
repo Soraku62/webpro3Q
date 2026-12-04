@@ -8,7 +8,7 @@
   <span class="category"><%= question.category %></span>
   <h1><%= question.title %></h1>
   <div class="meta">
-    <%= question.username %> ・ 投稿 <%= formatDate(question.created_at) %>
+    <%= question.user.username %> ・ 投稿 <%= formatDate(question.created_at) %>
     <% if (question.updated_at.getTime() !== question.created_at.getTime()) { %>
       ・ 更新 <%= formatDate(question.updated_at) %>
     <% } %>
@@ -43,16 +43,16 @@
   <div class="card answer <%= isBest ? "best" : "" %>" id="answer-<%= answer.id %>">
     <% if (isBest) { %><div class="best-label">★ ベストアンサー</div><% } %>
     <p class="body"><%= answer.body %></p>
-    <div class="meta"><%= answer.username %> ・ <%= formatDate(answer.created_at) %></div>
+    <div class="meta"><%= answer.user.username %> ・ <%= formatDate(answer.created_at) %></div>
 
     <div class="actions">
       <% if (currentUser) { %>
         <form action="/answer/like" method="POST" class="inline">
           <input type="hidden" name="answer_id" value="<%= answer.id %>">
-          <button class="btn <%= answer.liked ? "liked" : "" %>">♥ いいね <%= answer.like_count %></button>
+          <button class="btn <%= answer.liked ? "liked" : "" %>">♥ いいね <%= answer.likes.length %></button>
         </form>
       <% } else { %>
-        <span class="muted">♥ <%= answer.like_count %></span>
+        <span class="muted">♥ <%= answer.likes.length %></span>
       <% } %>
 
       <% if (currentUser && currentUser.id === answer.user_id) { %>

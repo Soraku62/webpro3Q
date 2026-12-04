@@ -2,7 +2,7 @@
 // GET /question?id=3
 var express = require("express");
 var router = express.Router();
-const { pool } = require("../db");
+const prisma = require("../db");
 
 router.get("/", async (req, res) => {
   const id = Number(req.query.id); // "3" (string) -> 3 (number)
@@ -11,38 +11,39 @@ router.get("/", async (req, res) => {
   }
 
   try {
-    // The question + the author's name (JOIN users)
-    const questionResult = await pool.query(
-      `SELECT q.*, u.username
-         FROM questions q
-         JOIN users u ON u.id = q.user_id
-        WHERE q.id = $1`,
-      [id]
-    );
-    if (questionResult.rows.length === 0) {
+    // The question + its author
+    const question = await prisma.question.findUnique({
+      where: { id: id },
+      include: { user: true },
+    });
+    if (question === null) {
       return res.status(404).render("error", { message: "指定された質問は存在しません" });
     }
-    const question = questionResult.rows[0];
 
-    // Its answers + answerer's name + like count + "did I like it?"
+    // Its answers (oldest first) + each answerer + each answer's likes
+    const answers = await prisma.answer.findMany({
+      where: { question_id: id },
+      orderBy: { created_at: "asc" },
+      include: { user: true, likes: true },
+    });
+
+    // For each answer: did *I* like it? (is my user_id in its likes?)
     let myId = null;
     if (req.session.user) {
       myId = req.session.user.id;
     }
-    const answersResult = await pool.query(
-      `SELECT a.id, a.user_id, a.body, a.created_at, u.username,
-              (SELECT COUNT(*) FROM likes l WHERE l.answer_id = a.id) AS like_count,
-              EXISTS (SELECT 1 FROM likes l WHERE l.answer_id = a.id AND l.user_id = $2) AS liked
-         FROM answers a
-         JOIN users u ON u.id = a.user_id
-        WHERE a.question_id = $1
-        ORDER BY a.created_at`,
-      [id, myId]
-    );
+    for (let i = 0; i < answers.length; i++) {
+      answers[i].liked = false;
+      for (let j = 0; j < answers[i].likes.length; j++) {
+        if (answers[i].likes[j].user_id === myId) {
+          answers[i].liked = true;
+        }
+      }
+    }
 
     res.render("question", {
       question: question,
-      answers: answersResult.rows,
+      answers: answers,
       isOwner: myId === question.user_id, // am I the author of this question?
       answerError: req.query.answerError === "1", // set by routes/answer.js when the answer was empty
     });

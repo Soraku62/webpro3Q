@@ -1,7 +1,7 @@
 // routes/update.js  ---  UPDATE: edit a question / change its resolved status
 var express = require("express");
 var router = express.Router();
-const { pool } = require("../db");
+const prisma = require("../db");
 const categories = require("../categories");
 
 // GET /update?id=3 : show the form filled with the current values
@@ -15,11 +15,10 @@ router.get("/", async (req, res) => {
   }
 
   try {
-    const result = await pool.query("SELECT * FROM questions WHERE id = $1", [id]);
-    if (result.rows.length === 0) {
+    const question = await prisma.question.findUnique({ where: { id: id } });
+    if (question === null) {
       return res.status(404).render("error", { message: "指定された質問は存在しません" });
     }
-    const question = result.rows[0];
     if (question.user_id !== req.session.user.id) {
       return res.status(403).render("error", { message: "自分の質問だけ編集できます" });
     }
@@ -49,11 +48,10 @@ router.post("/", async (req, res) => {
   try {
     // (3) Check that the question exists and that I am its author.
     //     (Hiding the edit button is not enough: anyone can send a POST directly.)
-    const result = await pool.query("SELECT * FROM questions WHERE id = $1", [id]);
-    if (result.rows.length === 0) {
+    const question = await prisma.question.findUnique({ where: { id: id } });
+    if (question === null) {
       return res.status(404).render("error", { message: "指定された質問は存在しません" });
     }
-    const question = result.rows[0];
     if (question.user_id !== req.session.user.id) {
       return res.status(403).render("error", { message: "自分の質問だけ編集できます" });
     }
@@ -70,11 +68,16 @@ router.post("/", async (req, res) => {
       });
     }
 
-    // (5) UPDATE only the row with this id (WHERE id = $4).
-    await pool.query(
-      "UPDATE questions SET title = $1, body = $2, category = $3, updated_at = NOW() WHERE id = $4",
-      [title, body, category, id]
-    );
+    // (5) Update only the question with this id (where), with the new values (data).
+    await prisma.question.update({
+      where: { id: id },
+      data: {
+        title: title,
+        body: body,
+        category: category,
+        updated_at: new Date(), // now
+      },
+    });
 
     // (6) Back to the detail page, which now shows the new values.
     res.redirect("/question?id=" + id);
@@ -95,16 +98,19 @@ router.post("/status", async (req, res) => {
   }
 
   try {
-    const result = await pool.query("SELECT * FROM questions WHERE id = $1", [id]);
-    if (result.rows.length === 0) {
+    const question = await prisma.question.findUnique({ where: { id: id } });
+    if (question === null) {
       return res.status(404).render("error", { message: "指定された質問は存在しません" });
     }
-    if (result.rows[0].user_id !== req.session.user.id) {
+    if (question.user_id !== req.session.user.id) {
       return res.status(403).render("error", { message: "自分の質問だけ変更できます" });
     }
 
-    // NOT is_resolved : TRUE -> FALSE, FALSE -> TRUE
-    await pool.query("UPDATE questions SET is_resolved = NOT is_resolved WHERE id = $1", [id]);
+    // !question.is_resolved : true -> false, false -> true
+    await prisma.question.update({
+      where: { id: id },
+      data: { is_resolved: !question.is_resolved },
+    });
     res.redirect("/question?id=" + id);
   } catch (err) {
     console.error(err);

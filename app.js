@@ -6,7 +6,7 @@ var cookieParser = require("cookie-parser");
 var logger = require("morgan");
 var session = require("express-session");
 var pgSession = require("connect-pg-simple")(session);
-var { pool } = require("./db");
+var prisma = require("./db");
 
 var indexRouter = require("./routes/index"); //          Read (list + search)
 var questionRouter = require("./routes/question"); //    Read (detail)
@@ -33,9 +33,10 @@ app.use(cookieParser());
 app.use(express.static(path.join(__dirname, "public")));
 
 // Session (same as the course, plus "store": sessions are saved in PostgreSQL
-// so logged-in users stay logged in even after the server restarts)
+// (the "session" table in prisma/schema.prisma) so logged-in users stay logged in
+// even after the server restarts)
 var session_opt = {
-  store: new pgSession({ pool: pool, createTableIfMissing: true }),
+  store: new pgSession({ conString: process.env.DATABASE_URL }),
   secret: process.env.SESSION_SECRET || "your-secret-key",
   resave: false,
   saveUninitialized: false,
@@ -58,11 +59,10 @@ app.use(async function (req, res, next) {
   };
   try {
     if (req.session.user) {
-      const result = await pool.query(
-        "SELECT COUNT(*) AS count FROM notifications WHERE user_id = $1 AND is_read = FALSE",
-        [req.session.user.id]
-      );
-      res.locals.unreadCount = Number(result.rows[0].count);
+      // count = how many rows match
+      res.locals.unreadCount = await prisma.notification.count({
+        where: { user_id: req.session.user.id, is_read: false },
+      });
     }
     next();
   } catch (err) {

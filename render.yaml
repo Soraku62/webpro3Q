@@ -4,8 +4,10 @@ services:
     name: student-qa
     runtime: node
     plan: free
-    buildCommand: npm install
-    startCommand: npm start
+    # generate: build the Prisma Client from prisma/schema.prisma
+    buildCommand: npm install && npx prisma generate
+    # migrate deploy: create / update the tables, then start the server
+    startCommand: npx prisma migrate deploy && npm start
     envVars:
       - key: NODE_ENV
         value: production

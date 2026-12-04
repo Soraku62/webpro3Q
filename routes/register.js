@@ -2,7 +2,7 @@
 var express = require("express");
 var router = express.Router();
 const bcrypt = require("bcryptjs");
-const { pool } = require("../db");
+const prisma = require("../db");
 
 // GET /register : show the form
 router.get("/", function (req, res, next) {
@@ -22,21 +22,20 @@ router.post("/", async (req, res) => {
   }
 
   try {
-    const exists = await pool.query("SELECT id FROM users WHERE username = $1", [username]);
-    if (exists.rows.length > 0) {
+    const exists = await prisma.user.findUnique({ where: { username: username } });
+    if (exists !== null) {
       return res.status(400).render("register", { error: "そのユーザー名は既に使われています", username: username });
     }
 
     // Hash the password: only the hash is saved, never the password itself.
     // 10 = how many times to mix (bigger = slower = harder to crack).
     const passwordHash = await bcrypt.hash(password, 10);
-    const result = await pool.query(
-      "INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id, username",
-      [username, passwordHash]
-    );
+    const user = await prisma.user.create({
+      data: { username: username, password_hash: passwordHash },
+    });
 
     // Log in right away: remember the user in the session.
-    req.session.user = { id: result.rows[0].id, username: result.rows[0].username };
+    req.session.user = { id: user.id, username: user.username };
     res.redirect("/");
   } catch (err) {
     console.error(err);

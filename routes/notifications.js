@@ -1,7 +1,7 @@
 // routes/notifications.js  ---  my notifications (read / unread)
 var express = require("express");
 var router = express.Router();
-const { pool } = require("../db");
+const prisma = require("../db");
 
 // GET /notifications : list, newest first
 router.get("/", async (req, res) => {
@@ -9,11 +9,11 @@ router.get("/", async (req, res) => {
     return res.redirect("/login");
   }
   try {
-    const result = await pool.query(
-      "SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC",
-      [req.session.user.id]
-    );
-    res.render("notifications", { notifications: result.rows });
+    const notifications = await prisma.notification.findMany({
+      where: { user_id: req.session.user.id },
+      orderBy: { created_at: "desc" },
+    });
+    res.render("notifications", { notifications: notifications });
   } catch (err) {
     console.error(err);
     res.status(500).send("サーバーエラー");
@@ -30,14 +30,17 @@ router.post("/toggle", async (req, res) => {
     return res.status(404).render("error", { message: "指定された通知は存在しません" });
   }
   try {
-    // "AND user_id = $2" : you can only change YOUR notifications.
-    const result = await pool.query(
-      "UPDATE notifications SET is_read = NOT is_read WHERE id = $1 AND user_id = $2",
-      [id, req.session.user.id]
-    );
-    if (result.rowCount === 0) {
+    // "user_id: me" : you can only find (and change) YOUR notifications.
+    const notification = await prisma.notification.findFirst({
+      where: { id: id, user_id: req.session.user.id },
+    });
+    if (notification === null) {
       return res.status(404).render("error", { message: "指定された通知は存在しません" });
     }
+    await prisma.notification.update({
+      where: { id: id },
+      data: { is_read: !notification.is_read },
+    });
     res.redirect("/notifications");
   } catch (err) {
     console.error(err);
@@ -51,9 +54,10 @@ router.post("/read-all", async (req, res) => {
     return res.redirect("/login");
   }
   try {
-    await pool.query("UPDATE notifications SET is_read = TRUE WHERE user_id = $1", [
-      req.session.user.id,
-    ]);
+    await prisma.notification.updateMany({
+      where: { user_id: req.session.user.id },
+      data: { is_read: true },
+    });
     res.redirect("/notifications");
   } catch (err) {
     console.error(err);

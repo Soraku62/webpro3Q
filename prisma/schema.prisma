@@ -1,0 +1,93 @@
+// テーブルの設計図。これを書き換えたら `npx prisma migrate dev --name 変更内容` を実行する。
+//
+// 表のつながり（──< は「1つに対して複数」）
+//   User ──< Question ──< Answer ──< Like
+//                    └──< Notification
+//   ★ onDelete: Cascade … つながっている先が消えたら、自分も一緒に消える
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ユーザー。パスワードはハッシュ化したものだけを保存する
+model User {
+  id            Int      @id @default(autoincrement()) // 主キー（自動で 1, 2, 3... と振られる）
+  username      String   @unique @db.VarChar(30) //      @unique … 同じ名前は登録できない
+  password_hash String
+  created_at    DateTime @default(now()) //              何も指定しなければ今の時刻
+
+  // ↓ この人の質問・回答・いいね・通知の一覧（DBの列ではなく、たどるための目印）
+  questions     Question[]
+  answers       Answer[]
+  likes         Like[]
+  notifications Notification[]
+}
+
+// 質問
+model Question {
+  id             Int      @id @default(autoincrement())
+  user_id        Int //    投稿者の id
+  user           User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  title          String   @db.VarChar(100)
+  body           String
+  category       String   @default("その他")
+  is_resolved    Boolean  @default(false) //   false = 未解決（新規作成時はこれ）
+  best_answer_id Int? //                       ? … 空（null）でもよい = まだ選ばれていない
+  created_at     DateTime @default(now())
+  updated_at     DateTime @default(now())
+
+  answers       Answer[]
+  notifications Notification[]
+}
+
+// 回答。質問が消えたら一緒に消える（onDelete: Cascade）
+model Answer {
+  id          Int      @id @default(autoincrement())
+  question_id Int //   どの質問への回答か
+  question    Question @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  user_id     Int //   回答者の id
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  body        String
+  created_at  DateTime @default(now())
+
+  likes Like[]
+}
+
+// いいね。「誰が・どの回答に」の組が主キーなので、同じ人は同じ回答に1回しかいいねできない
+model Like {
+  user_id    Int
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  answer_id  Int
+  answer     Answer   @relation(fields: [answer_id], references: [id], onDelete: Cascade)
+  created_at DateTime @default(now())
+
+  @@id([user_id, answer_id]) // 2つの列の組み合わせで主キーにする
+}
+
+// 通知。user_id は「通知を受け取る人」
+model Notification {
+  id          Int      @id @default(autoincrement())
+  user_id     Int
+  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  question_id Int
+  question    Question @relation(fields: [question_id], references: [id], onDelete: Cascade)
+  message     String
+  is_read     Boolean  @default(false) // false = 未読
+  created_at  DateTime @default(now())
+}
+
+// ログイン状態（セッション）の保存場所。アプリのコードからは直接使わない。
+// express-session（connect-pg-simple）が使う表で、ここに書いておかないと
+// Prisma が「知らない表がある」と判断してDBのリセットを求めてくるため、設計図に含めている。
+model session {
+  sid    String   @id @db.VarChar
+  sess   Json     @db.Json
+  expire DateTime @db.Timestamp(6)
+
+  @@index([expire], map: "IDX_session_expire")
+}

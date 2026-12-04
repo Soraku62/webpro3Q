@@ -2,7 +2,7 @@
 // GET /?keyword=...&category=...&status=all|open|resolved&sort=new|answers&mine=1
 var express = require("express");
 var router = express.Router();
-const { pool } = require("../db");
+const prisma = require("../db");
 const categories = require("../categories");
 
 router.get("/", async (req, res) => {
@@ -14,46 +14,57 @@ router.get("/", async (req, res) => {
     status = "all";
   }
   const sort = req.query.sort || "new";
-  let mineUserId = null; // only used when "自分の質問" is checked
-  if (req.query.mine === "1" && req.session.user) {
-    mineUserId = req.session.user.id;
+  const mine = req.query.mine === "1" && req.session.user !== undefined;
+
+  // Build the search conditions (where) one by one. Empty object = no conditions = all questions.
+  const where = {};
+  if (keyword !== "") {
+    // title OR body contains the keyword (mode: "insensitive" = ignore upper/lower case)
+    where.OR = [
+      { title: { contains: keyword, mode: "insensitive" } },
+      { body: { contains: keyword, mode: "insensitive" } },
+    ];
+  }
+  if (category !== "") {
+    where.category = category;
+  }
+  if (status === "open") {
+    where.is_resolved = false;
+  }
+  if (status === "resolved") {
+    where.is_resolved = true;
+  }
+  if (mine) {
+    where.user_id = req.session.user.id;
   }
 
-  // ORDER BY can't use $1, so choose one of two fixed strings.
-  let orderBy = "q.created_at DESC"; // newest first
+  // Order: newest first, or most answers first.
+  let orderBy = [{ created_at: "desc" }];
   if (sort === "answers") {
-    orderBy = "answer_count DESC, q.created_at DESC"; // most answers first
+    orderBy = [{ answers: { _count: "desc" } }, { created_at: "desc" }];
   }
 
   try {
-    // Each condition is written as "(the value is empty) OR (the real condition)".
-    // When the value is empty, that line is always true = no filtering.
-    const result = await pool.query(
-      `SELECT q.id, q.title, q.category, q.is_resolved, q.created_at, u.username,
-              (SELECT COUNT(*) FROM answers a WHERE a.question_id = q.id) AS answer_count
-         FROM questions q
-         JOIN users u ON u.id = q.user_id
-        WHERE ($1 = '' OR q.title ILIKE '%' || $1 || '%' OR q.body ILIKE '%' || $1 || '%')
-          AND ($2 = '' OR q.category = $2)
-          AND ($3 = 'all'
-               OR ($3 = 'open' AND q.is_resolved = FALSE)
-               OR ($3 = 'resolved' AND q.is_resolved = TRUE))
-          AND ($4::int IS NULL OR q.user_id = $4)
-        ORDER BY ` + orderBy,
-      [keyword, category, status, mineUserId]
-    );
+    const questions = await prisma.question.findMany({
+      where: where,
+      orderBy: orderBy,
+      include: {
+        user: true, // the author (questions[i].user.username)
+        _count: { select: { answers: true } }, // number of answers (questions[i]._count.answers)
+      },
+    });
 
     // true when the user searched / filtered with something
-    const isFiltered = keyword !== "" || category !== "" || status !== "all" || mineUserId !== null;
+    const isFiltered = keyword !== "" || category !== "" || status !== "all" || mine;
 
     res.render("index", {
-      questions: result.rows,
+      questions: questions,
       categories: categories,
       keyword: keyword,
       category: category,
       status: status,
       sort: sort,
-      mine: mineUserId !== null,
+      mine: mine,
       isFiltered: isFiltered,
     });
   } catch (err) {
