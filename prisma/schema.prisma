@@ -9,9 +9,13 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// 接続先（講座 #22 と同じ）。Vercel の Neon が自動で用意する環境変数を使う
+//   POSTGRES_PRISMA_URL      … アプリが使う接続先（中継役＝コネクションプールを通る）
+//   POSTGRES_URL_NON_POOLING … 直接つながる接続先（テーブル作成などのコマンド用）
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("POSTGRES_PRISMA_URL")
+  directUrl = env("POSTGRES_URL_NON_POOLING")
 }
 
 // ユーザー。パスワードはハッシュ化したものだけを保存する

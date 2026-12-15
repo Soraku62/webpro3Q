@@ -35,7 +35,7 @@ Node.js + Express + PostgreSQL + Prisma（6.19.3）+ EJS で作っています�
 ## コードの読む順番
 
 1. `prisma/schema.prisma` … どんなデータを保存するか
-2. `db.js` → `app.js` → `bin/www`
+2. `db.js` → `app.js` → `bin/www`（Vercel では `api/index.js`）
 3. `routes/create.js` → `index.js` → `question.js` → `update.js` → `delete.js`（CRUD）
 4. `routes/answer.js` → `register.js` / `login.js` → `notifications.js`
 5. `views/*.ejs`
@@ -58,11 +58,20 @@ DB の中身は `npx prisma studio` でブラウザから確認できます。
 git checkout before-prisma
 ```
 
-## デプロイ（Render）
+## デプロイ（Vercel + Neon、講座 #22 の手順）
 
-1. GitHub にこのリポジトリをプッシュ
-2. Render で **New → Blueprint** を選び、リポジトリを指定
-3. `render.yaml` の内容どおり Web サーバーと PostgreSQL が作られる。
-   ビルド時に `prisma generate`、起動前に `prisma migrate deploy`（テーブル作成）が自動で実行される
+1. Vercel に GitHub アカウントでログインし、Storage → Create Database → **Neon** で DB を作る
+2. Add New → Project で、この GitHub リポジトリをインポートする（初回は DB 未接続のため失敗してよい）
+3. プロジェクトの Storage タブで、作った Neon の DB を **Connect** する
+   （`POSTGRES_PRISMA_URL` / `POSTGRES_URL_NON_POOLING` / `DATABASE_URL` が自動で設定される）
+4. プロジェクトの Settings → Environment Variables に `SESSION_SECRET`（長いランダムな文字列）を追加する
+5. 自分の PC の `.env` を Neon の `.env.local` の内容で上書きし、`npx prisma migrate dev` を実行して Neon にテーブルを作る
+6. Deployments タブから **Redeploy** する
 
-※ Render の無料 PostgreSQL は作成から一定期間で失効します。
+Vercel 用に追加したファイル：
+
+| ファイル | 役割 |
+|---|---|
+| `api/index.js` | Vercel の入口。`app.js` をそのまま渡す（ローカルは今までどおり `bin/www`） |
+| `vercel.json` | すべての URL を `api/index.js` に回す。`views/` と `public/` も一緒に含める |
+| `package.json` の `postinstall` | `npm install` のあとに `prisma generate` を自動で実行する |

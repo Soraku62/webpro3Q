@@ -8,7 +8,9 @@ module.exports = defineConfig({
     path: "prisma/migrations",
   },
   engine: "classic",
+  // ここに書いた接続先は schema.prisma の url を「上書き」する（npx prisma のコマンドはこちらを使う）。
+  // テーブル作成（migrate）は中継役を通さず直接つなぐ必要があるので、NON_POOLING を指定している。
   datasource: {
-    url: env("DATABASE_URL"),
+    url: env("POSTGRES_URL_NON_POOLING"),
   },
 });
