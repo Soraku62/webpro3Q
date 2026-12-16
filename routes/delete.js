@@ -11,7 +11,7 @@ router.post("/", async (req, res) => {
 
   // (1) どの質問か？ フォームの <input type="hidden" name="id"> で送られてくる
   const id = Number(req.body.id);
-  if (!Number.isInteger(id)) {
+  if (!Number.isInteger(id) || id > 2147483647) { // 数値でない、または Int 型の上限を超えている
     return res.status(404).render("error", { message: "指定された質問は存在しません" });
   }
 

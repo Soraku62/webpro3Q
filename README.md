@@ -1,5 +1,7 @@
 # 学生Q&A
 
+公開URL: https://webpro3-q.vercel.app
+
 学生が質問を投稿し、学生同士で回答し合える Q&A サイトです。
 Node.js + Express + PostgreSQL + Prisma（6.19.3）+ EJS で作っています。
 構成は講座（express-generator の形、第17回 CRUD の routes 分け）に合わせています。
@@ -53,11 +55,6 @@ npm start                        # http://localhost:3000
 テーブルの設計（`prisma/schema.prisma`）を変えたら、`npx prisma migrate dev --name 変更内容` を実行します。
 DB の中身は `npx prisma studio` でブラウザから確認できます。
 
-```bash
-# 以前の pg 版に戻したいとき
-git checkout before-prisma
-```
-
 ## デプロイ（Vercel + Neon、講座 #22 の手順）
 
 1. Vercel に GitHub アカウントでログインし、Storage → Create Database → **Neon** で DB を作る
@@ -65,7 +62,7 @@ git checkout before-prisma
 3. プロジェクトの Storage タブで、作った Neon の DB を **Connect** する
    （`POSTGRES_PRISMA_URL` / `POSTGRES_URL_NON_POOLING` / `DATABASE_URL` が自動で設定される）
 4. プロジェクトの Settings → Environment Variables に `SESSION_SECRET`（長いランダムな文字列）を追加する
-5. 自分の PC の `.env` を Neon の `.env.local` の内容で上書きし、`npx prisma migrate dev` を実行して Neon にテーブルを作る
+5. 自分の PC の `.env` を Neon の `.env.local` の内容で上書きし、`npx prisma migrate deploy` を実行して Neon にテーブルを作る
 6. Deployments タブから **Redeploy** する
 
 Vercel 用に追加したファイル：

@@ -24,7 +24,7 @@ var app = express();
 // テンプレートエンジン（EJS）の設定
 app.set("views", path.join(__dirname, "views"));
 app.set("view engine", "ejs");
-app.set("trust proxy", 1); // Render で必要（Render はプロキシ＝中継サーバーの後ろで動くため）
+app.set("trust proxy", 1); // Vercel で必要（Vercel はプロキシ＝中継サーバーの後ろで動くため）
 
 app.use(logger("dev"));
 app.use(express.json());
@@ -44,7 +44,7 @@ var session_opt = {
     maxAge: 1000 * 60 * 60 * 24 * 7, // 7日間
     httpOnly: true, // ブラウザの JavaScript から Cookie を読めないようにする
     sameSite: "lax", // 他のサイトから勝手にフォームを送らせる攻撃をほぼ防ぐ
-    secure: process.env.NODE_ENV === "production", // Render（本番）では HTTPS のときだけ Cookie を送る
+    secure: process.env.NODE_ENV === "production", // Vercel（本番）では HTTPS のときだけ Cookie を送る
   },
 };
 app.use(session(session_opt));

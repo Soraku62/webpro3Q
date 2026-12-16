@@ -10,7 +10,7 @@ router.get("/", async (req, res) => {
     return res.redirect("/login");
   }
   const id = Number(req.query.id);
-  if (!Number.isInteger(id)) {
+  if (!Number.isInteger(id) || id > 2147483647) { // 数値でない、または Int 型の上限を超えている
     return res.status(404).render("error", { message: "指定された質問は存在しません" });
   }
 
@@ -41,7 +41,7 @@ router.post("/", async (req, res) => {
   const title = (req.body.title || "").trim();
   const body = (req.body.body || "").trim();
   const category = req.body.category || "";
-  if (!Number.isInteger(id)) {
+  if (!Number.isInteger(id) || id > 2147483647) { // 数値でない、または Int 型の上限を超えている
     return res.status(404).render("error", { message: "指定された質問は存在しません" });
   }
 
@@ -93,7 +93,7 @@ router.post("/status", async (req, res) => {
     return res.redirect("/login");
   }
   const id = Number(req.body.id);
-  if (!Number.isInteger(id)) {
+  if (!Number.isInteger(id) || id > 2147483647) { // 数値でない、または Int 型の上限を超えている
     return res.status(404).render("error", { message: "指定された質問は存在しません" });
   }
 

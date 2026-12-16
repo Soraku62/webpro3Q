@@ -10,7 +10,7 @@ router.post("/", async (req, res) => {
   }
   const questionId = Number(req.body.question_id);
   const body = (req.body.body || "").trim();
-  if (!Number.isInteger(questionId)) {
+  if (!Number.isInteger(questionId) || questionId > 2147483647) { // 数値でない、または Int 型の上限を超えている
     return res.status(404).render("error", { message: "指定された質問は存在しません" });
   }
 
@@ -59,7 +59,7 @@ router.post("/delete", async (req, res) => {
     return res.redirect("/login");
   }
   const answerId = Number(req.body.answer_id);
-  if (!Number.isInteger(answerId)) {
+  if (!Number.isInteger(answerId) || answerId > 2147483647) { // 数値でない、または Int 型の上限を超えている
     return res.status(404).render("error", { message: "指定された回答は存在しません" });
   }
 
@@ -93,7 +93,7 @@ router.post("/like", async (req, res) => {
     return res.redirect("/login");
   }
   const answerId = Number(req.body.answer_id);
-  if (!Number.isInteger(answerId)) {
+  if (!Number.isInteger(answerId) || answerId > 2147483647) { // 数値でない、または Int 型の上限を超えている
     return res.status(404).render("error", { message: "指定された回答は存在しません" });
   }
 
@@ -127,7 +127,7 @@ router.post("/best", async (req, res) => {
     return res.redirect("/login");
   }
   const answerId = Number(req.body.answer_id);
-  if (!Number.isInteger(answerId)) {
+  if (!Number.isInteger(answerId) || answerId > 2147483647) { // 数値でない、または Int 型の上限を超えている
     return res.status(404).render("error", { message: "指定された回答は存在しません" });
   }
 
